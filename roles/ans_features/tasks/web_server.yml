@@ -1,0 +1,24 @@
+---
+# roles/ans_features/tasks/web_server.yml
+#
+# Web-Server (IIS) is a Windows Server role, so it does not exist under that name on Windows 11. This installs IIS
+# with its default role services and management tools; sites and virtual directories are left to the roles that use
+# them, such as ans-adcs for the CRL and AIA location.
+
+- name: Check that the host runs Windows Server
+  ansible.builtin.assert:
+    that: ansible_facts['os_product_type'] | default('server') != 'workstation'
+    fail_msg: Web-Server is a Windows Server role and cannot be managed on {{ inventory_hostname }}.
+    quiet: true
+
+- name: Make the Web Server (IIS) role {{ ans_features_web_server }}
+  ansible.windows.win_feature:
+    name: Web-Server
+    include_management_tools: true
+    state: "{{ ans_features_web_server }}"
+  register: ans_features__web_server_result
+
+- name: Note whether the Web Server (IIS) role needs a restart
+  ansible.builtin.set_fact:
+    ans_features__reboot_required: >-
+      {{ ans_features__reboot_required or ans_features__web_server_result.reboot_required }}

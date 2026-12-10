@@ -10,6 +10,8 @@ Only the features whose variable is set are touched. The role changes nothing on
 | --- | --- | --- | --- |
 | OpenSSH Server | `ans_features_openssh_server` | `openssh` | Capability `OpenSSH.Server~~~~0.0.1.0` |
 | Telnet Client | `ans_features_telnet_client` | `telnet` | Optional feature `TelnetClient` |
+| Certification Authority | `ans_features_adcs_cert_authority` | `adcs` | Server feature `ADCS-Cert-Authority` |
+| Web Server (IIS) | `ans_features_web_server` | `iis` | Server feature `Web-Server` |
 
 ## Requirements
 
@@ -33,6 +35,8 @@ Defaults are in [roles/ans_features/defaults/main.yml](roles/ans_features/defaul
 | --- | --- | --- |
 | `ans_features_openssh_server` | `""` | `present`, `absent`, or empty to leave OpenSSH Server alone. |
 | `ans_features_telnet_client` | `""` | `present`, `absent`, or empty to leave Telnet Client alone. |
+| `ans_features_adcs_cert_authority` | `""` | `present`, `absent`, or empty to leave the CA role service alone. |
+| `ans_features_web_server` | `""` | `present`, `absent`, or empty to leave IIS alone. |
 | `ans_features_reboot` | `false` | Restart the host when a change needs it. Otherwise the role reports it. |
 | `ans_features_reboot_timeout` | `1800` | Seconds `win_reboot` waits for the host to come back. |
 
@@ -61,7 +65,14 @@ ans_features_openssh_server: absent
   [ans-firewall] disables that rule and adds its own, limited to the management addresses, so run it after this
   role. [ans-defos] does.
 - **Telnet Client:** turns the optional feature on or off. Its files ship with Windows, so nothing is downloaded.
-- **Restarts:** neither feature normally needs one. When a change does, the role restarts the host if
+- **Certification Authority:** installs or removes the `ADCS-Cert-Authority` role service and its management tools
+  (the `ADCSDeployment` and `ADCSAdministration` PowerShell modules, and `certsrv.msc` where a desktop is present).
+  It does not configure a CA; [ans-adcs] does. `absent` fails on a host whose CA is configured (registry value
+  `CertSvc\Configuration\Active`), so the CA key and database are not lost by accident. Windows Server only.
+- **Web Server (IIS):** installs or removes `Web-Server` with its default role services and management tools. Sites
+  and virtual directories are left to the roles that use them, such as [ans-adcs] for the CRL location. Windows
+  Server only.
+- **Restarts:** none of these features normally needs one. When a change does, the role restarts the host if
   `ans_features_reboot` is true, and otherwise prints a message at the end.
 
 ## Adding a feature
@@ -104,6 +115,7 @@ publishes that version's section as a GitHub release.
 
 MIT, see [LICENSE](LICENSE).
 
+[ans-adcs]: https://github.com/SAL9000-HomeLab/ans-adcs
 [ans-defos]: https://github.com/SAL9000-HomeLab/ans-defos
 [ans-firewall]: https://github.com/SAL9000-HomeLab/ans-firewall
 [ans-local-accounts]: https://github.com/SAL9000-HomeLab/ans-local-accounts

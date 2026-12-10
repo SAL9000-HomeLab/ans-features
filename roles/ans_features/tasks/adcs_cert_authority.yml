@@ -1,0 +1,40 @@
+---
+# roles/ans_features/tasks/adcs_cert_authority.yml
+#
+# ADCS-Cert-Authority is a Windows Server role service, so it does not exist on Windows 11. This only installs the
+# binaries and the ADCSDeployment and ADCSAdministration PowerShell modules; configuring the CA is left to the role
+# that owns the PKI (ans-adcs).
+
+- name: Check that the host runs Windows Server
+  ansible.builtin.assert:
+    that: ansible_facts['os_product_type'] | default('server') != 'workstation'
+    fail_msg: ADCS-Cert-Authority is a Windows Server role service and cannot be managed on {{ inventory_hostname }}.
+    quiet: true
+
+- name: Look up whether a CA is configured
+  ansible.windows.win_reg_stat:
+    path: HKLM:\SYSTEM\CurrentControlSet\Services\CertSvc\Configuration
+    name: Active
+  register: ans_features__adcs_active
+  when: ans_features_adcs_cert_authority == 'absent'
+
+- name: Refuse to remove the feature from a configured CA
+  ansible.builtin.assert:
+    that: not (ans_features__adcs_active.exists | default(false))
+    fail_msg: >-
+      {{ inventory_hostname }} has a configured CA ({{ ans_features__adcs_active.value | default('') }}). Remove it
+      with Uninstall-AdcsCertificationAuthority, and back up its key and database first, before setting
+      ans_features_adcs_cert_authority to absent.
+    quiet: true
+  when: ans_features_adcs_cert_authority == 'absent'
+
+- name: Make the Certification Authority role service {{ ans_features_adcs_cert_authority }}
+  ansible.windows.win_feature:
+    name: ADCS-Cert-Authority
+    include_management_tools: true
+    state: "{{ ans_features_adcs_cert_authority }}"
+  register: ans_features__adcs_result
+
+- name: Note whether the Certification Authority role service needs a restart
+  ansible.builtin.set_fact:
+    ans_features__reboot_required: "{{ ans_features__reboot_required or ans_features__adcs_result.reboot_required }}"
