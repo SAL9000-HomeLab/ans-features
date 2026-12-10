@@ -15,6 +15,14 @@ ans_features_openssh_server: ""
 # Telnet Client (Windows optional feature TelnetClient).
 ans_features_telnet_client: ""
 
+# Certification Authority role service (Windows Server feature ADCS-Cert-Authority, with its management tools).
+# Installs the binaries only; ans-adcs configures the CA. absent refuses to run on a host with a configured CA.
+ans_features_adcs_cert_authority: ""
+
+# Web Server (IIS) role (Windows Server feature Web-Server, with its management tools). ans-adcs uses it on the
+# subordinate CA to publish the CRL and CA certificates over HTTP.
+ans_features_web_server: ""
+
 # Restart the host when a change needs it. With false the role only reports that a restart is pending.
 ans_features_reboot: false
 

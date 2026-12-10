@@ -13,6 +13,8 @@
   loop:
     - ans_features_openssh_server
     - ans_features_telnet_client
+    - ans_features_adcs_cert_authority
+    - ans_features_web_server
 
 - name: Gather the OS family
   ansible.builtin.setup:
@@ -43,13 +45,33 @@
     - ans_features_telnet_client | default('', true) | length > 0
   tags: [telnet]
 
+- name: Manage the Certification Authority role service
+  ansible.builtin.include_tasks:
+    file: adcs_cert_authority.yml
+    apply:
+      tags: [adcs]
+  when:
+    - ansible_facts['os_family'] == 'Windows'
+    - ans_features_adcs_cert_authority | default('', true) | length > 0
+  tags: [adcs]
+
+- name: Manage the Web Server (IIS) role
+  ansible.builtin.include_tasks:
+    file: web_server.yml
+    apply:
+      tags: [iis]
+  when:
+    - ansible_facts['os_family'] == 'Windows'
+    - ans_features_web_server | default('', true) | length > 0
+  tags: [iis]
+
 - name: Restart to finish the feature changes
   ansible.windows.win_reboot:
     reboot_timeout: "{{ ans_features_reboot_timeout }}"
   when:
     - ans_features__reboot_required | bool
     - ans_features_reboot | bool
-  tags: [openssh, telnet]
+  tags: [openssh, telnet, adcs, iis]
 
 - name: Report a pending restart
   ansible.builtin.debug:
@@ -59,4 +81,4 @@
   when:
     - ans_features__reboot_required | bool
     - not ans_features_reboot | bool
-  tags: [openssh, telnet]
+  tags: [openssh, telnet, adcs, iis]
